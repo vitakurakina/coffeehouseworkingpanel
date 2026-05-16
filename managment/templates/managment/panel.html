@@ -1,0 +1,231 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoffeeHouse | Панель управления</title>
+    
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <link rel="stylesheet" href="{% static 'managment/css/panel_style.css' %}">
+    <script src="{% static 'managment/javascript/panel.js' %}"></script>
+    <script src="{% static 'managment/javascript/qr_scanner.js' %}"></script>
+</head>
+<body>
+
+    <header class="main-header">
+        <div class="header-info">
+            <span class="location-name">Панель управления CoffeeHouse</span>
+            <span class="user-role">Бариста: {{ user.username }}</span>
+        </div>
+        <div class="header-actions">
+            <span id="current-time">00:00:00</span>
+            <a href="{% url 'logout' %}" class="logout-link">
+                <span class="logout-icon">⏻</span> Выйти
+            </a>
+        </div>
+    </header>
+
+    <div class="screen-wrapper">
+        <nav class="left-side-menu">
+            <h2>Склад</h2>
+            <a href="/panel/ingredients/" class="menu-btn {% if active_tab == 'ingredients' or not active_tab %}active{% endif %}" data-tab="ingredients">Ингредиенты</a>
+            <a href="/panel/desserts/" class="menu-btn {% if active_tab == 'desserts' %}active{% endif %}" data-tab="desserts">Десерты</a>
+            
+            <h2>Продажи</h2>
+            <a href="/panel/drinks/" class="menu-btn {% if active_tab == 'drinks' %}active{% endif %}" data-tab="drinks">Напитки</a>
+            <a href="/panel/ordering/" class="menu-btn {% if active_tab == 'ordering' %}active{% endif %}" data-tab="ordering">Оформление заказов</a>
+        </nav>
+
+        <main class="main">
+            <div class="panel-container">
+                <section id="ingredients" class="tab-content {% if active_tab == 'ingredients' or not active_tab %}active{% endif %}">
+                    <h2>Ингредиенты</h2>
+                    {% for category in categories %}
+                        <div class="category-wrapper">
+                            <div class="category-header" onclick="toggleCategory(this)">
+                                <h3>{{ category.name }}</h3>
+                            </div>
+                            <div class="category-content">
+                                <div class="ingredients-grid">
+                                    {% for item in category.ingredients.all %}
+                                        <div class="card">
+                                            <label class="switch">
+                                                <input type="checkbox" class="toggle-check" 
+                                                       data-id="{{ item.id_ingridient }}" data-type="ingredient"
+                                                       {% if item.in_stock %}checked{% endif %}>
+                                                <span class="slider"></span>
+                                            </label>
+                                            <span class="item-name">{{ item.name }}</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </section>
+
+                <section id="desserts" class="tab-content {% if active_tab == 'desserts' %}active{% endif %}">
+                    <h2>Десерты</h2>
+                    <div class="ingredients-grid">
+                        {% for d in desserts %}
+                            <div class="card">
+                                <label class="switch">
+                                    <input type="checkbox" class="toggle-check" 
+                                           data-id="{{ d.id_dessert }}" data-type="dessert"
+                                           {% if d.is_avalaible %}checked{% endif %}>
+                                    <span class="slider"></span>
+                                </label>
+                                <span class="item-name">{{ d.name }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section id="drinks" class="tab-content {% if active_tab == 'drinks' %}active{% endif %}">
+                    <div class="section-header-inline">
+                        <h2>Напитки</h2>
+                        <button class="add-btn" onclick="addDrink()">+ Новый напиток</button>
+                    </div>
+                    <div class="ingredients-grid" id="drinks-list">
+                        {% for drink in drinks %}
+                            <div class="card">
+                                <label class="switch">
+                                    <input type="checkbox" class="toggle-check" 
+                                           data-id="{{ drink.id_drink }}" data-type="drink"
+                                           {% if drink.is_avalaible %}checked{% endif %}>
+                                    <span class="slider"></span>
+                                </label>
+                                <span class="item-name">{{ drink.name }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section id="ordering" class="tab-content {% if active_tab == 'ordering' %}active{% endif %}">
+                    <h2>Оформление заказа</h2>
+                    
+                    <div class="order-container">
+                        <div class="pos-grid">
+                            <div class="pos-column">
+                                <h3>Напитки</h3>
+                                <div class="pos-list">
+                                    {% for item in pricing_data %}
+                                    <div class="pos-item" onclick="toggleOrderItem(this)">
+                                        <label>
+                                            <input type="checkbox" class="order-check" 
+                                                data-price="{{ item.price }}" 
+                                                data-name="{{ item.id_drink.name }} ({{ item.id_size.name }})">
+                                            {{ item.id_drink.name }} 
+                                            <small>({{ item.id_size.name }})</small>
+                                        </label>
+                                        <span class="price-tag">{{ item.price }} ₽</span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="pos-column">
+                                <h3>Десерты</h3>
+                                <div class="pos-list">
+                                    {% for d in desserts %}
+                                    <div class="pos-item" onclick="toggleOrderItem(this)">
+                                        <label>
+                                            <input type="checkbox" class="order-check" 
+                                                data-price="{{ d.price }}" 
+                                                data-name="{{ d.name }}">
+                                            {{ d.name }}
+                                        </label>
+                                        <span class="price-tag">{{ d.price }} ₽</span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="order-footer">
+                            <div class="total-display">Итого: <span id="order-total">0</span> ₽</div>
+                            <button class="make-order-btn" onclick="startPayment()">Готово (Сканировать QR)</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+</main>
+    </div>
+
+    <div id="drinkModal" class="modal">
+        <div class="modal-content">
+            <h3>Добавить напиток</h3>
+            <form id="addDrinkForm">
+                {% csrf_token %}
+                <div class="form-group">
+                    <input type="text" id="drink-name" name="name" placeholder="Название (напр. Капучино 0.3)" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeModal()" class="cancel-btn">Отмена</button>
+                    <button type="submit" class="save-btn">Добавить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="qr-modal" class="modal">
+        <div class="modal-content qr-scanner-content">
+            <h3>Сканирование QR-кода</h3>
+            <hr>
+            <div id="reader"></div>
+            
+            <div id="result-display">
+                <div class="token-header">
+                    <strong>Токен клиента:</strong>
+                </div>
+                <span id="token-value"></span>
+            </div>
+
+            <div class="modal-actions">
+                <button class="scan-again" onclick="MakeAnOrder()">Заново</button>
+                <button class="cancel-btn" onclick="closeQRModal()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+    
+
+
+    <div id="checkout-modal" class="modal">
+        <div class="modal-content checkout-container">
+            <div class="checkout-header">
+                <h3>Касса: <span id="customer-name">---</span></h3>
+                <p>Баллы клиента: <b id="customer-points">0</b></p>
+            </div>
+            
+            <div class="checkout-body">
+                <div class="pos-grid">
+                    <div class="pos-column">
+                        <h4>Напитки</h4>
+                        <div id="pos-drinks"></div>
+                    </div>
+                    <div class="pos-column">
+                        <h4>Десерты</h4>
+                        <div id="pos-desserts"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="checkout-footer">
+                <div class="total-line">Итого: <span id="total-sum">0</span> ₽</div>
+                <div class="modal-actions">
+                    <button class="cancel-btn" onclick="closeCheckout()">Отмена</button>
+                    <button class="save-btn" onclick="completeOrder()">Оплатить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+
+</body>
+</html>
